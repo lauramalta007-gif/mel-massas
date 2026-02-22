@@ -1,13 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Painel Admin</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f5f5f5;
+    padding: 20px;
+}
+
+.container {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    max-width: 400px;
+    margin: auto;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: brown;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.produto {
+    background:#f1f1f1;
+    padding:10px;
+    margin:10px 0;
+    border-radius:8px;
+}
+.excluir {
+    background:red;
+    color:white;
+    border:none;
+    padding:6px 10px;
+    border-radius:6px;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
 <h2>Painel Admin</h2>
 
 <input id="nome" placeholder="Nome do produto">
 <input id="descricao" placeholder="Descrição">
 <input id="preco" placeholder="Preço">
-<button onclick="salvar()">Salvar</button>
+<button onclick="salvar()">Adicionar Produto</button>
+
+<div id="lista"></div>
+</div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, collection, addDoc }
+import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc }
 from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -22,6 +86,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+const lista = document.getElementById("lista");
+
 window.salvar = async function() {
   await addDoc(collection(db, "produtos"), {
     nome: document.getElementById("nome").value,
@@ -30,5 +96,36 @@ window.salvar = async function() {
   });
 
   alert("Produto adicionado!");
+  carregarProdutos();
+};
+
+async function carregarProdutos() {
+  lista.innerHTML = "";
+  const querySnapshot = await getDocs(collection(db, "produtos"));
+
+  querySnapshot.forEach((item) => {
+    const produto = item.data();
+
+    lista.innerHTML += `
+      <div class="produto">
+        <strong>${produto.nome}</strong><br>
+        ${produto.descricao}<br>
+        R$ ${produto.preco}
+        <br><br>
+        <button class="excluir" onclick="excluir('${item.id}')">Excluir</button>
+      </div>
+    `;
+  });
 }
+
+window.excluir = async function(id) {
+  await deleteDoc(doc(db, "produtos", id));
+  alert("Produto excluído!");
+  carregarProdutos();
+};
+
+carregarProdutos();
 </script>
+
+</body>
+</html>
